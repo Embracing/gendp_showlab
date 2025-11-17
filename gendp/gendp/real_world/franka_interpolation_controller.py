@@ -29,6 +29,20 @@ def rotvec_to_euler(rotvec_pose):
     pose_euler[3:6] = st.Rotation.from_rotvec(rotvec_pose[3:6]).as_euler('xyz')
     return pose_euler
 
+def rot_vec_to_quat(rotvec_pose):
+    """Convert pose with rotation vector to pose with quaternion xyzw"""
+    pose_quat = np.zeros((7,))
+    pose_quat[:3] = rotvec_pose[:3]
+    pose_quat[3:] = st.Rotation.from_rotvec(rotvec_pose[3:6]).as_quat()
+    return pose_quat
+
+def quat_to_rotvec(quat_pose):
+    """Convert pose with quaternion xyzw to pose with rotation vector"""
+    pose_rotvec = np.zeros((6,))
+    pose_rotvec[:3] = quat_pose[:3]
+    pose_rotvec[3:] = st.Rotation.from_quat(quat_pose[3:]).as_rotvec()
+    return pose_rotvec
+
 
 # GELSIGHT_NAMES = {
 #     0: 'right',
@@ -41,6 +55,7 @@ class Command(enum.Enum):
     SERVOL = 1
     SCHEDULE_EE_WAYPOINT = 2
     SCHEDULE_JOINT_WAYPOINT = 3
+    SCHEDULE_GRIPPER_ONLY = 4
 
 
 tx_flangerot90_tip = np.identity(4)
@@ -236,6 +251,7 @@ class FrankaInterpolationController(mp.Process):
             'cmd': Command.SERVOL.value,
             'target_pose': np.zeros((7,), dtype=np.float64),
             'target_joint_pos': np.zeros((8,), dtype=np.float64),
+            'target_gripper_pos': np.zeros((1,), dtype=np.float64),
             'duration': 0.0,
             'target_time': 0.0
         }
@@ -261,9 +277,9 @@ class FrankaInterpolationController(mp.Process):
         example = dict()
         for key, func_name in receive_keys:
             if 'joint' in func_name:
-                example[key] = np.zeros(9)
+                example[key] = np.zeros(9)  # 7 joints + 2 gripper values
             elif 'ee_pose' in func_name:
-                example[key] = np.zeros(7)
+                example[key] = np.zeros(8)  # 7 pose (3 pos + 4 quat) + 1 gripper
             elif 'gripper' in func_name:
                 example[key] = np.zeros(1)
             elif 'extrinsics' in func_name:
@@ -307,7 +323,16 @@ class FrankaInterpolationController(mp.Process):
             self.stop_wait()
 
     def start_wait(self):
-        self.ready_event.wait(self.launch_timeout)
+        print(f"⏳ [FrankaController.start_wait] Waiting for controller to be ready (timeout: {self.launch_timeout}s)...")
+        result = self.ready_event.wait(self.launch_timeout)
+        if not result:
+            print(f"❌ [FrankaController.start_wait] Timeout after {self.launch_timeout}s!")
+            if not self.is_alive():
+                print(f"❌ [FrankaController.start_wait] Process is DEAD! Check for errors in robot controller.")
+            else:
+                print(f"⚠️  [FrankaController.start_wait] Process is still alive but not ready. Stuck in initialization?")
+        else:
+            print(f"✅ [FrankaController.start_wait] Controller ready!")
         assert self.is_alive()
 
     def stop_wait(self):
@@ -346,6 +371,7 @@ class FrankaInterpolationController(mp.Process):
         self.input_queue.put(message)
 
     def schedule_ee_waypoint(self, pose, target_time):
+        "expect pose in 7D (xyz + euler xyz + gripper pos) or 6D (xyz + euler xyz)"
         pose = np.array(pose)
         assert pose.shape == (6,) or pose.shape == (7,)
         # print("Scheduled EE Waypoint:", pose)
@@ -360,11 +386,21 @@ class FrankaInterpolationController(mp.Process):
     def schedule_joint_waypoint(self, pos, target_time):
         pos = np.array(pos)
         assert pos.shape == (7,) or pos.shape == (8,)
-        #print(pos)
 
         message = {
             'cmd': Command.SCHEDULE_JOINT_WAYPOINT.value,
             'target_joint_pos': pos,
+            'target_time': target_time
+        }
+        self.input_queue.put(message)
+
+    def schedule_gripper_only(self, pos, target_time):
+        pos = np.array(pos)
+        # assert pos.shape == (1,)
+
+        message = {
+            'cmd': Command.SCHEDULE_GRIPPER_ONLY.value,
+            'target_gripper_pos': pos,
             'target_time': target_time
         }
         self.input_queue.put(message)
@@ -387,6 +423,7 @@ class FrankaInterpolationController(mp.Process):
                 0, os.SCHED_RR, os.sched_param(20))
 
         # start polymetis interface
+        print(f"🔌 [FrankaController] Connecting to robot at {self.robot_ip}...")
         robot = FrankaInterface(self.robot_ip, self.robot_port)
 
         try:
@@ -395,48 +432,59 @@ class FrankaInterpolationController(mp.Process):
 
             # init pose
             if self.joints_init is not None:
+                print(f"🤖 [FrankaController] Moving to initial joint positions...")
                 robot.move_to_joint_positions(
                     positions=np.asarray(self.joints_init),
                     time_to_go=self.joints_init_duration
                 )
+                print(f"✅ [FrankaController] Initial position reached")
 
 
             # close gripper
-            print("Testing Gripper")
+            print("🤏 [FrankaController] Testing gripper...")
             # robot.control_gripper(gripper_action=1.0)
             robot.set_gripper_position(0.0)
             time.sleep(1.0)
+            print(f"✅ [FrankaController] Gripper test complete")
 
             # main loop
             dt = 1. / self.frequency
-            curr_pose = robot.get_ee_pose()
+            curr_pose = robot.get_ee_pose()  # in quaternion 
             curr_joint_pos = robot.get_joint_positions()
+
+            print(f"🔄 [FrankaController] Starting control loop (mode: {self.ctrl_mode}, freq: {self.frequency}Hz)...")
 
             # use monotonic time to make sure the control loop never go backward
             curr_t = time.monotonic()
             last_waypoint_time = curr_t
             if self.ctrl_mode == 'eef':
                 # Convert curr_pose from Euler angles to rotation vector for pose_interp
-                curr_pose_rotvec = euler_to_rotvec(curr_pose)
+                curr_pose_rotvec = quat_to_rotvec(curr_pose)
                 pose_interp = PoseTrajectoryInterpolator(
                     times=[curr_t],
                     poses=[curr_pose_rotvec]
                 )
                 # start franka cartesian impedance policy
+                print(f"  📍 [FrankaController] Starting cartesian impedance control...")
                 robot.start_cartesian_impedance(
                     Kx=self.Kx,
                     Kxd=self.Kxd
                 )
+                print(f"  ✅ Cartesian impedance started")
             elif self.ctrl_mode == 'joint':
                 joint_pos_interp = LinearInterpolator(
                     times=[curr_t],
                     cmds=[curr_joint_pos]
                 )
                 # start franka joint impedance policy
+                print(f"  🦾 [FrankaController] Starting joint impedance control...")
                 robot.start_joint_impedance(
                     Kq=None,
                     Kqd=None
                 )
+                print(f"  ✅ Joint impedance started")
+            elif self.ctrl_mode == 'none':
+                pass
 
             gripper_curr = 0.7
             gripper_new = 0.8
@@ -454,13 +502,16 @@ class FrankaInterpolationController(mp.Process):
                 if self.ctrl_mode == 'eef':
                     tip_pose_rotvec = pose_interp(t_now)
                     # Convert back from rotation vector to Euler angles for robot
-                    tip_pose = rotvec_to_euler(tip_pose_rotvec)
+                    # tip_pose = rotvec_to_euler(tip_pose_rotvec)
+                    tip_pose = rot_vec_to_quat(tip_pose_rotvec)
                     # print("tip pose:", tip_pose)
                     robot.update_desired_ee_pose(tip_pose)
                 elif self.ctrl_mode == 'joint':
                     joint_pos = joint_pos_interp(t_now)
                     # robot.move_to_joint_positions(joint_pos)
                     robot.update_desired_joint_pos(joint_pos)
+                elif self.ctrl_mode == 'none':
+                    pass
                 if gripper_new != gripper_curr:
                     robot.control_gripper(gripper_action=bool(gripper_new==0))
                     gripper_curr = gripper_new
@@ -552,6 +603,13 @@ class FrankaInterpolationController(mp.Process):
                             last_waypoint_time=last_waypoint_time
                         )
                         last_waypoint_time = target_time
+                    elif cmd == Command.SCHEDULE_GRIPPER_ONLY.value:
+                        target_time = float(command['target_time'])
+                        # translate global time to monotonic time
+                        target_time = time.monotonic() - time.time() + target_time
+                        gripper_new = float(command['target_gripper_pos'][0])
+                        if self.verbose:
+                            print(f"New gripper target: {gripper_new} at {target_time}")
                     else:
                         keep_running = False
                         break
@@ -563,11 +621,17 @@ class FrankaInterpolationController(mp.Process):
                 # first loop successful, ready to receive command
                 if iter_idx == 0:
                     self.ready_event.set()
+                    print(f"✅ [FrankaController] Robot ready! Control loop running at {self.frequency}Hz")
                 iter_idx += 1
 
                 if self.verbose:
                     print(f"[FrankaPositionalController] Actual frequency {1 / (time.monotonic() - t_now)}")
 
+        except Exception as e:
+            print(f"❌ [FrankaController] Error in control loop: {e}")
+            import traceback
+            traceback.print_exc()
+            raise
         finally:
             # manditory cleanup
             # terminate

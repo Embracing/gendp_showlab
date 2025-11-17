@@ -27,7 +27,8 @@ import cv2
 import numpy as np
 
 # from gendp.real_world.real_env_franka_gripper import RealEnvFranka, CAMERA_NAMES
-from gendp.real_world.real_env_franka_gripper_gelsight import RealEnvFranka, CAMERA_NAMES
+# from gendp.real_world.real_env_franka_gripper_gelsight import RealEnvFranka, CAMERA_NAMES
+from gendp.real_world.real_env_franka_mirror import RealEnvFranka
 from gendp.common.precise_sleep import precise_wait
 from gendp.real_world.keystroke_counter import (
     KeystrokeCounter, Key, KeyCode
@@ -172,8 +173,8 @@ def save_visualization_images(vis_img, output_dir, iter_idx, save_interval=30):
 
 @click.command()
 @click.option('--output_dir', '-o', required=True, help='Directory to save recording')
-@click.option('--robot_ip', '-ri ', default="192.168.1.143", help="Franka's IP address ")
-@click.option('--init_joints', '-j', is_flag=True, default=True, help="Whether to initialize robot joint configuration in the beginning.")
+@click.option('--robot_ip', '-ri ', default="192.168.1.112", help="Franka's IP address ")
+@click.option('--init_joints', '-j', is_flag=True, default=False, help="Whether to initialize robot joint configuration in the beginning.")
 @click.option('--vis_camera_idx', default=1, type=int, help="Which RealSense camera to visualize.")
 @click.option('--frequency', '-f', default=10, type=float, help="Control frequency in Hz.")
 @click.option('--command_latency', '-cl', default=0.01, type=float, help="Latency between receiving command to executing on Robot in Sec.")
@@ -200,7 +201,9 @@ def main(output_dir, robot_ip, init_joints, vis_camera_idx, frequency, command_l
                 record_raw_video=True,
                 thread_per_video=3,
                 video_crf=21,
-                shm_manager=shm_manager) as env:
+                shm_manager=shm_manager,
+                ctrl_mode='none'
+                ) as env:
                 
                 print('🤖 Robot ready! Type commands in terminal...')
                 robot_state['running'] = True
@@ -229,11 +232,15 @@ def main(output_dir, robot_ip, init_joints, vis_camera_idx, frequency, command_l
                     
                     # Create visualization (but don't display)
                     rs_front = obs['camera_front_color'][-1,:,:,::-1].copy()
-                    rs_right = obs['camera_right_color'][-1,:,:,::-1].copy()
+                    rs_left = obs['camera_left_color'][-1,:,:,::-1].copy()
+                    rs_wrist = obs['camera_wrist_color'][-1,:,:,::-1].copy()
 
                     # Concatenate images
-                    vis_img = np.concatenate([rs_front, rs_right], axis=1)
-                    vis_img = cv2.resize(vis_img, (960, 360))
+                    # vis_img = np.concatenate([rs_front, rs_left], axis=1)
+                    vis_img = np.concatenate([rs_front, rs_left, rs_wrist], axis=1)
+                    # vis_img = rs_front
+                    # vis_img = cv2.resize(vis_img, (960, 360))
+                    vis_img = cv2.resize(vis_img, (480*3, 360))
                     
                     # Add status text
                     episode_id = robot_state['episode_id']
@@ -253,16 +260,21 @@ def main(output_dir, robot_ip, init_joints, vis_camera_idx, frequency, command_l
                     )
                     
                     # Save visualization images periodically
-                    if save_viz_interval > 0:
-                        save_visualization_images(vis_img, output_dir, iter_idx, save_viz_interval)
+                    # if save_viz_interval > 0:
+                    #     save_visualization_images(vis_img, output_dir, iter_idx, save_viz_interval)
+                    cv2.imshow('default', vis_img)
+                    cv2.pollKey()
                     
                     # Execute robot actions
-                    joint_pos = obs['full_joint_pos']
-                    actions = joint_pos[-1, :8]
-                    actions[-1] = robot_state['gripper_pos']
+                    # joint_pos = obs['full_joint_pos']
+                    # actions = joint_pos[-1, :8]
+                    # actions[-1] = robot_state['gripper_pos']
+                    actions = np.array(robot_state['gripper_pos'])
                     env.exec_actions(
                         actions=[actions],
-                        timestamps=[t_command_target-time.monotonic()+time.time()])
+                        timestamps=[t_command_target-time.monotonic()+time.time()],
+                        mode='none',
+                    )
                     
                     precise_wait(t_cycle_end)
                     iter_idx += 1
@@ -286,4 +298,5 @@ def main(output_dir, robot_ip, init_joints, vis_camera_idx, frequency, command_l
         print("🏁 Robot control ended")
 
 if __name__ == '__main__':
+
     main()
