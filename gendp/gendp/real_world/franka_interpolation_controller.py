@@ -486,8 +486,10 @@ class FrankaInterpolationController(mp.Process):
             elif self.ctrl_mode == 'none':
                 pass
 
-            gripper_curr = 0.7
-            gripper_new = 0.8
+            # Initialize gripper state from actual robot state
+            gripper_curr = robot.get_gripper_position()[0]
+            gripper_new = gripper_curr
+            print(f"[FrankaPositionalController] Initial gripper position: {gripper_curr:.4f}")
 
             t_start = time.monotonic()
             iter_idx = 0
