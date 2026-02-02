@@ -398,8 +398,11 @@ def get_init_poses(task='mug'):
     if task == 'mug':
         j_init = np.array([0.09505361, -0.13562089, -0.08776104, -2.517407, 0.0047901, 2.2812145, 0.81352496])
         ee_init = np.array([0.457939, -0.05, 0.323659, 3.14159, 0.0, -0.75])
+    if task == 'cup':
+        j_init = np.array([0.09505361, -0.13562089, -0.08776104, -2.517407, 0.0047901, 2.2812145, 0.81352496])
+        ee_init = np.array([0.457939, -0.05, 0.323659, 3.14159, 0.0, -0.75])
     else:
-        raise ValueError(f"Unknown task: {task}. Supported tasks: 'mug'")
+        raise ValueError(f"Unknown task: {task}. Supported tasks: 'mug', 'cup'")
     
     return j_init, ee_init
 
@@ -417,9 +420,9 @@ OmegaConf.register_new_resolver("eval", eval, replace=True)
 @click.option('--frequency', '-f', default=10, type=float, help="Control frequency in Hz.")
 @click.option('--command_latency', '-cl', default=0.01, type=float, help="Latency between receiving command to executing on Robot in Sec.")
 @click.option('--n_action_steps', '-n', default=-1, type=int, help="Number of action steps to execute. -1 means invalid.")
-@click.option('--init_joints', '-j', is_flag=True, default=True, help="Whether to initialize robot joint configuration in the beginning.")
+@click.option('--init_joints', '-j', is_flag=True, default=False, help="Whether to initialize robot joint configuration in the beginning.")
 @click.option('--save_viz_interval', default=30, type=int, help="Save visualization every N frames (0 to disable)")
-@click.option('--task', '-t', default='mug', type=click.Choice(['mug']), help="Task to perform (mug)")
+@click.option('--task', '-t', default='cup', type=click.Choice(['mug', 'cup']), help="Task to perform (mug)")
 def main(input_dir, output, robot_ip, match_dataset, match_episode,
     vis_camera_idx,
     steps_per_inference, max_duration,
@@ -767,6 +770,7 @@ def main(input_dir, output, robot_ip, match_dataset, match_episode,
                                 t_action_convert_start = time.perf_counter()
                                 # Get current ee_pose for delta action conversion
                                 current_ee_pose = obs['ee_pose'][-1] if delta_action else None
+                                print("current_ee_pose:", obs['ee_pose'][-1])
                                 print("Action:", action)
                                 env_actions = policy_action_to_env_action(
                                     action, action_mode, num_bots, 
