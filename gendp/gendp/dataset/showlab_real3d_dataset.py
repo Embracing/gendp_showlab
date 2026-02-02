@@ -204,7 +204,7 @@ def _convert_real_to_dp_replay(store, shape_meta, dataset_dir, rotation_transfor
                         [this_data[:, :7], gripper_traj[:, None]], axis=-1)  # (267, 3+4+1=8)
 
                 # Apply filtering mask before converting actions
-                this_data = this_data[keep_mask]  # (267, 7)
+                this_data = this_data[keep_mask]  # (267, 8)
                 
                 if key == 'action':
                     delta_action = shape_meta['action'].get('delta', False)
