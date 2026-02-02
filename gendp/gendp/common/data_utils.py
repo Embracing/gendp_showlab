@@ -860,7 +860,7 @@ def vis_post_actions(actions):
         time.sleep(0.03)
     visualizer.destroy_window()
 
-def _convert_actions(raw_actions, rotation_transformer, action_key, delta_action=False, rot_format='euler'):
+def _convert_actions(raw_actions, rotation_transformer, action_key, delta_action=False, rot_format='quaternion'):
     """
     Convert raw actions to the desired format.
     
@@ -882,8 +882,8 @@ def _convert_actions(raw_actions, rotation_transformer, action_key, delta_action
         if delta_action:
             # Convert to delta format: [delta_pos(3), delta_rotvec(3), gripper_open_close(1)]
             pos = raw_actions[...,:3]  # (T, 3)
-            rot = raw_actions[...,3:6]  # (T, 3) euler angles
-            gripper = raw_actions[...,6:]  # (T, 1)
+            rot = raw_actions[...,3:7]  # (T, 3) euler angles
+            gripper = raw_actions[...,7:]  # (T, 1)
             
             # Compute delta positions
             delta_pos = np.zeros_like(pos)
@@ -894,6 +894,9 @@ def _convert_actions(raw_actions, rotation_transformer, action_key, delta_action
             import scipy.spatial.transform as st
             if rot_format == 'euler':
                 rot_mats = st.Rotation.from_euler('xyz', rot).as_matrix()  # (T, 3, 3)
+            elif rot_format == 'quaternion':
+                rot_mats = st.Rotation.from_quat(rot).as_matrix()  # (T, 3, 3)
+                assert 0
             else:
                 rot_mats = st.Rotation.from_rotvec(rot).as_matrix()  # (T, 3, 3)
 
@@ -915,9 +918,10 @@ def _convert_actions(raw_actions, rotation_transformer, action_key, delta_action
         else:
             # Absolute format: [pos(3), rot6d(6), gripper(1)]
             pos = raw_actions[...,:3]
-            rot = raw_actions[...,3:6]
-            gripper = raw_actions[...,6:]
+            rot = raw_actions[...,3:7]
+            gripper = raw_actions[...,7:]
             rot = rotation_transformer.forward(rot)
+            rot = np.nan_to_num(rot)  # convert from 0000 quat (missing values) will get nan
             raw_actions = np.concatenate([
                 pos, rot, gripper
             ], axis=-1).astype(np.float32)
@@ -935,6 +939,8 @@ def _convert_actions(raw_actions, rotation_transformer, action_key, delta_action
 def _convert_ee_pose_obs(raw_ee_pose, rotation_transformer, with_gripper=False):
     """
     Convert ee_pose observation from [pos(3), euler(3), gripper(1)] to [pos(3), rot6d(6)].
+
+    Note: not euler, but rot_vec(3), by hai ci
     
     Args:
         raw_ee_pose: Raw ee_pose array with shape (T, 7) - [x, y, z, rx, ry, rz, gripper]
@@ -944,11 +950,13 @@ def _convert_ee_pose_obs(raw_ee_pose, rotation_transformer, with_gripper=False):
         Converted ee_pose with shape (T, 9) - [x, y, z, rot6d(6)]
     """
     pos = raw_ee_pose[..., :3]  # (T, 3)
-    rot_euler = raw_ee_pose[..., 3:6]  # (T, 3)
-    gripper = raw_ee_pose[..., 6:]  # (T, 1)
+    rot_q = raw_ee_pose[..., 3:7]  # (T, 4) quaternion
+    gripper = raw_ee_pose[..., 7:]  # (T, 1)
 
     # Convert euler to rot6d using rotation transformer
-    rot6d = rotation_transformer.forward(rot_euler)  # (T, 6)
+    rot6d = rotation_transformer.forward(rot_q)  # (T, 6)
+    #  if nan, fill with zeros
+    rot6d = np.nan_to_num(rot6d)  # convert from 0000 quat (missing values) will get nan
 
     if with_gripper:
         ee_pose = np.concatenate([pos, rot6d, gripper], axis=-1).astype(np.float32)

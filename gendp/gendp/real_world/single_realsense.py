@@ -30,7 +30,8 @@ class SingleRealsense(mp.Process):
             self, 
             shm_manager: SharedMemoryManager,
             serial_number,
-            resolution=(1280,720),
+            # resolution=(1280,720),#1280,720
+            resolution=(640,480),#1280,720
             capture_fps=30,
             put_fps=None,
             put_downsample=True,
@@ -553,6 +554,7 @@ class SingleRealsense(mp.Process):
                 w, h, rs.format.y8, fps)
         
         try:
+            # rs_config.enable_device(str(self.serial_number))
             rs_config.enable_device(self.serial_number)
 
             # start pipeline
@@ -743,18 +745,39 @@ class SingleRealsense(mp.Process):
                         command[key] = value[i]
                     cmd = command['cmd']
                     if cmd == Command.SET_COLOR_OPTION.value:
-                        sensor = pipeline_profile.get_device().first_color_sensor()
-                        option = rs.option(command['option_enum'])
-                        value = float(command['option_value'])
-                        sensor.set_option(option, value)
+                        # sensor = pipeline_profile.get_device().first_color_sensor()
+                        # option = rs.option(command['option_enum'])
+                        # value = float(command['option_value'])
+                        # sensor.set_option(option, value)
                         # print('auto', sensor.get_option(rs.option.enable_auto_exposure))
                         # print('exposure', sensor.get_option(rs.option.exposure))
                         # print('gain', sensor.get_option(rs.option.gain))
+                        try:
+                            sensor = pipeline_profile.get_device().first_color_sensor()
+                            option = rs.option(command['option_enum'])
+                            value = float(command['option_value'])
+                            sensor.set_option(option, value)
+                            # print('auto', sensor.get_option(rs.option.enable_auto_exposure))
+                            # print('exposure', sensor.get_option(rs.option.exposure))
+                            # print('gain', sensor.get_option(rs.option.gain))
+                        except Exception as e:
+                            warnings.warn(f'Failed to set color option: {e}')
+
+
+
                     elif cmd == Command.SET_DEPTH_OPTION.value:
-                        sensor = pipeline_profile.get_device().first_depth_sensor()
-                        option = rs.option(command['option_enum'])
-                        value = float(command['option_value'])
-                        sensor.set_option(option, value)
+                        try:
+                            sensor = pipeline_profile.get_device().first_depth_sensor()
+                            option = rs.option(command['option_enum'])
+                            value = float(command['option_value'])
+                            sensor.set_option(option, value)
+                        except Exception as e:
+                            warnings.warn(f'Failed to set depth option: {e}')
+                        # sensor = pipeline_profile.get_device().first_depth_sensor()
+                        # option = rs.option(command['option_enum'])
+                        # value = float(command['option_value'])
+                        # sensor.set_option(option, value)
+
                     elif cmd == Command.START_RECORDING.value:
                         video_path = str(command['video_path'])
                         start_time = command['recording_start_time']

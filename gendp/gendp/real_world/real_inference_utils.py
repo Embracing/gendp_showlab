@@ -11,7 +11,7 @@ import os
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 from gendp.common.cv2_util import get_image_transform
 from gendp.common.data_utils import d3fields_proc
-from gendp.common.tactile_utils import TactileProcessor
+# from gendp.common.tactile_utils import TactileProcessor
 
 
 # Module-level storage for reference tactile data (persists across episode)
@@ -539,74 +539,74 @@ def predict_contact_field_batch(model, obj_pointclouds, tactile_data_left_batch,
     return all_results
 
 
-def compute_reference_tactile_from_first_frame(
-    tactile_img_left: np.ndarray,
-    tactile_img_right: np.ndarray,
-    tactile_processor_left: TactileProcessor,
-    tactile_processor_right: TactileProcessor
-) -> Tuple[np.ndarray, np.ndarray]:
-    """
-    Compute reference tactile force fields from the first frame of an episode.
-    This is the canonical method used across all modules.
+# def compute_reference_tactile_from_first_frame(
+#     tactile_img_left: np.ndarray,
+#     tactile_img_right: np.ndarray,
+#     tactile_processor_left: TactileProcessor,
+#     tactile_processor_right: TactileProcessor
+# ) -> Tuple[np.ndarray, np.ndarray]:
+#     """
+#     Compute reference tactile force fields from the first frame of an episode.
+#     This is the canonical method used across all modules.
     
-    Args:
-        tactile_img_left: First frame from left tactile sensor (H, W, C)
-        tactile_img_right: First frame from right tactile sensor (H, W, C)
-        tactile_processor_left: Left tactile processor
-        tactile_processor_right: Right tactile processor
+#     Args:
+#         tactile_img_left: First frame from left tactile sensor (H, W, C)
+#         tactile_img_right: First frame from right tactile sensor (H, W, C)
+#         tactile_processor_left: Left tactile processor
+#         tactile_processor_right: Right tactile processor
     
-    Returns:
-        Tuple of (reference_tactile_left, reference_tactile_right)
-        Each is shape (7, 9, 3)
-    """
-    reference_tactile_left = tactile_processor_left.process_frame(tactile_img_left)
-    reference_tactile_right = tactile_processor_right.process_frame(tactile_img_right)
+#     Returns:
+#         Tuple of (reference_tactile_left, reference_tactile_right)
+#         Each is shape (7, 9, 3)
+#     """
+#     reference_tactile_left = tactile_processor_left.process_frame(tactile_img_left)
+#     reference_tactile_right = tactile_processor_right.process_frame(tactile_img_right)
     
-    print(f"✅ Reference tactile computed from first frame: "
-          f"left shape {reference_tactile_left.shape}, "
-          f"right shape {reference_tactile_right.shape}")
+#     print(f"✅ Reference tactile computed from first frame: "
+#           f"left shape {reference_tactile_left.shape}, "
+#           f"right shape {reference_tactile_right.shape}")
     
-    return reference_tactile_left, reference_tactile_right
+#     return reference_tactile_left, reference_tactile_right
 
 
-def process_tactile_frame_with_reference(
-    tactile_img_left: np.ndarray,
-    tactile_img_right: np.ndarray,
-    reference_tactile_left: np.ndarray,
-    reference_tactile_right: np.ndarray,
-    tactile_processor_left: TactileProcessor,
-    tactile_processor_right: TactileProcessor,
-    use_difference: bool = False
-) -> Tuple[np.ndarray, np.ndarray]:
-    """
-    Process tactile images and combine with reference.
+# def process_tactile_frame_with_reference(
+#     tactile_img_left: np.ndarray,
+#     tactile_img_right: np.ndarray,
+#     reference_tactile_left: np.ndarray,
+#     reference_tactile_right: np.ndarray,
+#     tactile_processor_left: TactileProcessor,
+#     tactile_processor_right: TactileProcessor,
+#     use_difference: bool = False
+# ) -> Tuple[np.ndarray, np.ndarray]:
+#     """
+#     Process tactile images and combine with reference.
     
-    Args:
-        tactile_img_left: Current left tactile image (H, W, C)
-        tactile_img_right: Current right tactile image (H, W, C)
-        reference_tactile_left: Reference left tactile force field (7, 9, 3)
-        reference_tactile_right: Reference right tactile force field (7, 9, 3)
-        tactile_processor_left: Left tactile processor
-        tactile_processor_right: Right tactile processor
-        use_difference: If True, compute difference; if False, stack
+#     Args:
+#         tactile_img_left: Current left tactile image (H, W, C)
+#         tactile_img_right: Current right tactile image (H, W, C)
+#         reference_tactile_left: Reference left tactile force field (7, 9, 3)
+#         reference_tactile_right: Reference right tactile force field (7, 9, 3)
+#         tactile_processor_left: Left tactile processor
+#         tactile_processor_right: Right tactile processor
+#         use_difference: If True, compute difference; if False, stack
     
-    Returns:
-        Tuple of (tactile_ff_left_combined, tactile_ff_right_combined)
-        Shape: (7, 9, 3) if use_difference else (7, 9, 6)
-    """
-    # Process current frames
-    tactile_ff_left = tactile_processor_left.process_frame(tactile_img_left)
-    tactile_ff_right = tactile_processor_right.process_frame(tactile_img_right)
+#     Returns:
+#         Tuple of (tactile_ff_left_combined, tactile_ff_right_combined)
+#         Shape: (7, 9, 3) if use_difference else (7, 9, 6)
+#     """
+#     # Process current frames
+#     tactile_ff_left = tactile_processor_left.process_frame(tactile_img_left)
+#     tactile_ff_right = tactile_processor_right.process_frame(tactile_img_right)
     
-    # Combine with reference
-    tactile_ff_left_combined = combine_tactile_with_reference(
-        tactile_ff_left, reference_tactile_left, use_difference=use_difference
-    )
-    tactile_ff_right_combined = combine_tactile_with_reference(
-        tactile_ff_right, reference_tactile_right, use_difference=use_difference
-    )
+#     # Combine with reference
+#     tactile_ff_left_combined = combine_tactile_with_reference(
+#         tactile_ff_left, reference_tactile_left, use_difference=use_difference
+#     )
+#     tactile_ff_right_combined = combine_tactile_with_reference(
+#         tactile_ff_right, reference_tactile_right, use_difference=use_difference
+#     )
     
-    return tactile_ff_left_combined, tactile_ff_right_combined
+#     return tactile_ff_left_combined, tactile_ff_right_combined
 
 
 def predict_contact_field_from_tactile_and_pointcloud(
@@ -693,170 +693,170 @@ def augment_pointcloud_with_contact_field(
     return pcd_with_contact
 
 
-def process_tactile_observation_for_policy(
-    tactile_img_left: np.ndarray,
-    tactile_img_right: np.ndarray,
-    reference_tactile_left: np.ndarray,
-    reference_tactile_right: np.ndarray,
-    ee_pose: np.ndarray,
-    gripper_pos: float,
-    tactile_processor_left: TactileProcessor,
-    tactile_processor_right: TactileProcessor,
-    use_difference: bool = False
-) -> Tuple[np.ndarray, np.ndarray]:
-    """
-    Complete pipeline to process tactile observation for policy input.
-    This combines tactile processing, reference combination, and coordinate computation.
+# def process_tactile_observation_for_policy(
+#     tactile_img_left: np.ndarray,
+#     tactile_img_right: np.ndarray,
+#     reference_tactile_left: np.ndarray,
+#     reference_tactile_right: np.ndarray,
+#     ee_pose: np.ndarray,
+#     gripper_pos: float,
+#     tactile_processor_left: TactileProcessor,
+#     tactile_processor_right: TactileProcessor,
+#     use_difference: bool = False
+# ) -> Tuple[np.ndarray, np.ndarray]:
+#     """
+#     Complete pipeline to process tactile observation for policy input.
+#     This combines tactile processing, reference combination, and coordinate computation.
     
-    Args:
-        tactile_img_left: Current left tactile image (H, W, C)
-        tactile_img_right: Current right tactile image (H, W, C)
-        reference_tactile_left: Reference left tactile force field (7, 9, 3)
-        reference_tactile_right: Reference right tactile force field (7, 9, 3)
-        ee_pose: End-effector pose (see compute_tactile_marker_coordinates for format)
-        gripper_pos: Gripper opening distance
-        tactile_processor_left: Left tactile processor
-        tactile_processor_right: Right tactile processor
-        use_difference: Whether to use difference or stacking mode
+#     Args:
+#         tactile_img_left: Current left tactile image (H, W, C)
+#         tactile_img_right: Current right tactile image (H, W, C)
+#         reference_tactile_left: Reference left tactile force field (7, 9, 3)
+#         reference_tactile_right: Reference right tactile force field (7, 9, 3)
+#         ee_pose: End-effector pose (see compute_tactile_marker_coordinates for format)
+#         gripper_pos: Gripper opening distance
+#         tactile_processor_left: Left tactile processor
+#         tactile_processor_right: Right tactile processor
+#         use_difference: Whether to use difference or stacking mode
     
-    Returns:
-        Tuple of (tactile_obs_left, tactile_obs_right)
-        Each shape: (7, 9, 6) if use_difference else (7, 9, 9)
-        Format: [force_field (3 or 6 channels), coordinates (3 channels)]
-    """
-    # Process tactile with reference
-    tactile_ff_left, tactile_ff_right = process_tactile_frame_with_reference(
-        tactile_img_left=tactile_img_left,
-        tactile_img_right=tactile_img_right,
-        reference_tactile_left=reference_tactile_left,
-        reference_tactile_right=reference_tactile_right,
-        tactile_processor_left=tactile_processor_left,
-        tactile_processor_right=tactile_processor_right,
-        use_difference=use_difference
-    )
+#     Returns:
+#         Tuple of (tactile_obs_left, tactile_obs_right)
+#         Each shape: (7, 9, 6) if use_difference else (7, 9, 9)
+#         Format: [force_field (3 or 6 channels), coordinates (3 channels)]
+#     """
+#     # Process tactile with reference
+#     tactile_ff_left, tactile_ff_right = process_tactile_frame_with_reference(
+#         tactile_img_left=tactile_img_left,
+#         tactile_img_right=tactile_img_right,
+#         reference_tactile_left=reference_tactile_left,
+#         reference_tactile_right=reference_tactile_right,
+#         tactile_processor_left=tactile_processor_left,
+#         tactile_processor_right=tactile_processor_right,
+#         use_difference=use_difference
+#     )
     
-    # Compute marker coordinates
-    tactile_coord_left, tactile_coord_right = compute_tactile_marker_coordinates(
-        ee_pose=ee_pose,
-        gripper_pos=gripper_pos
-    )
+#     # Compute marker coordinates
+#     tactile_coord_left, tactile_coord_right = compute_tactile_marker_coordinates(
+#         ee_pose=ee_pose,
+#         gripper_pos=gripper_pos
+#     )
     
-    # Combine force field + coordinates
-    tactile_obs_left = np.concatenate([tactile_ff_left, tactile_coord_left], axis=-1)
-    tactile_obs_right = np.concatenate([tactile_ff_right, tactile_coord_right], axis=-1)
+#     # Combine force field + coordinates
+#     tactile_obs_left = np.concatenate([tactile_ff_left, tactile_coord_left], axis=-1)
+#     tactile_obs_right = np.concatenate([tactile_ff_right, tactile_coord_right], axis=-1)
     
-    return tactile_obs_left, tactile_obs_right
+#     return tactile_obs_left, tactile_obs_right
 
 
-def process_episode_contact_field_data(
-    obj_pointcloud_list: List[np.ndarray],
-    full_pointcloud_list: List[np.ndarray],
-    tactile_img_left_list: List[np.ndarray],
-    tactile_img_right_list: List[np.ndarray],
-    ee_pose_list: List[np.ndarray],
-    gripper_pos_list: List[float],
-    reference_tactile_left: np.ndarray,
-    reference_tactile_right: np.ndarray,
-    tactile_processor_left: TactileProcessor,
-    tactile_processor_right: TactileProcessor,
-    contact_field_model,
-    use_difference: bool = False,
-    device: str = 'cuda'
-) -> List[np.ndarray]:
-    """
-    Process contact field for an entire episode.
+# def process_episode_contact_field_data(
+#     obj_pointcloud_list: List[np.ndarray],
+#     full_pointcloud_list: List[np.ndarray],
+#     tactile_img_left_list: List[np.ndarray],
+#     tactile_img_right_list: List[np.ndarray],
+#     ee_pose_list: List[np.ndarray],
+#     gripper_pos_list: List[float],
+#     reference_tactile_left: np.ndarray,
+#     reference_tactile_right: np.ndarray,
+#     tactile_processor_left: TactileProcessor,
+#     tactile_processor_right: TactileProcessor,
+#     contact_field_model,
+#     use_difference: bool = False,
+#     device: str = 'cuda'
+# ) -> List[np.ndarray]:
+#     """
+#     Process contact field for an entire episode.
     
-    Args:
-        obj_pointcloud_list: List of object point clouds per timestep
-        full_pointcloud_list: List of full point clouds per timestep
-        tactile_img_left_list: List of left tactile images
-        tactile_img_right_list: List of right tactile images
-        ee_pose_list: List of end-effector poses
-        gripper_pos_list: List of gripper positions
-        reference_tactile_left: Reference left tactile
-        reference_tactile_right: Reference right tactile
-        tactile_processor_left: Left tactile processor
-        tactile_processor_right: Right tactile processor
-        contact_field_model: Contact field model
-        use_difference: Whether to use difference or stacking mode
-        device: Device for inference
+#     Args:
+#         obj_pointcloud_list: List of object point clouds per timestep
+#         full_pointcloud_list: List of full point clouds per timestep
+#         tactile_img_left_list: List of left tactile images
+#         tactile_img_right_list: List of right tactile images
+#         ee_pose_list: List of end-effector poses
+#         gripper_pos_list: List of gripper positions
+#         reference_tactile_left: Reference left tactile
+#         reference_tactile_right: Reference right tactile
+#         tactile_processor_left: Left tactile processor
+#         tactile_processor_right: Right tactile processor
+#         contact_field_model: Contact field model
+#         use_difference: Whether to use difference or stacking mode
+#         device: Device for inference
     
-    Returns:
-        List of augmented point clouds with contact field data
-    """
-    augmented_pointclouds = []
+#     Returns:
+#         List of augmented point clouds with contact field data
+#     """
+#     augmented_pointclouds = []
     
-    for t_idx in range(len(full_pointcloud_list)):
-        obj_pcd = obj_pointcloud_list[t_idx]
-        full_pcd = full_pointcloud_list[t_idx]
+#     for t_idx in range(len(full_pointcloud_list)):
+#         obj_pcd = obj_pointcloud_list[t_idx]
+#         full_pcd = full_pointcloud_list[t_idx]
         
-        if obj_pcd.shape[0] > 0 and t_idx < len(tactile_img_left_list):
-            # Process tactile data
-            tactile_ff_left, tactile_ff_right = process_tactile_frame_with_reference(
-                tactile_img_left=tactile_img_left_list[t_idx],
-                tactile_img_right=tactile_img_right_list[t_idx],
-                reference_tactile_left=reference_tactile_left,
-                reference_tactile_right=reference_tactile_right,
-                tactile_processor_left=tactile_processor_left,
-                tactile_processor_right=tactile_processor_right,
-                use_difference=use_difference
-            )
+#         if obj_pcd.shape[0] > 0 and t_idx < len(tactile_img_left_list):
+#             # Process tactile data
+#             tactile_ff_left, tactile_ff_right = process_tactile_frame_with_reference(
+#                 tactile_img_left=tactile_img_left_list[t_idx],
+#                 tactile_img_right=tactile_img_right_list[t_idx],
+#                 reference_tactile_left=reference_tactile_left,
+#                 reference_tactile_right=reference_tactile_right,
+#                 tactile_processor_left=tactile_processor_left,
+#                 tactile_processor_right=tactile_processor_right,
+#                 use_difference=use_difference
+#             )
             
-            # Get marker coordinates
-            ee_pose = ee_pose_list[t_idx]
-            gripper_pos = gripper_pos_list[t_idx]
+#             # Get marker coordinates
+#             ee_pose = ee_pose_list[t_idx]
+#             gripper_pos = gripper_pos_list[t_idx]
             
-            # Compute transformed pose
-            ee_pos = ee_pose[:3]
-            if len(ee_pose) >= 7 and abs(np.linalg.norm(ee_pose[3:7]) - 1.0) < 0.1:
-                ee_quat = ee_pose[3:7]
-            else:
-                ee_euler = ee_pose[3:6]
-                ee_quat = st.Rotation.from_euler('xyz', ee_euler).as_quat()
+#             # Compute transformed pose
+#             ee_pos = ee_pose[:3]
+#             if len(ee_pose) >= 7 and abs(np.linalg.norm(ee_pose[3:7]) - 1.0) < 0.1:
+#                 ee_quat = ee_pose[3:7]
+#             else:
+#                 ee_euler = ee_pose[3:6]
+#                 ee_quat = st.Rotation.from_euler('xyz', ee_euler).as_quat()
             
-            # Apply z-translation of +0.14 in the EE's local frame
-            current_rot = st.Rotation.from_quat(ee_quat)
-            local_offset = np.array([0.0, 0.0, 0.14])  # Offset in EE frame
-            global_offset = current_rot.apply(local_offset)  # Transform to global frame
-            transformed_pos = ee_pos + global_offset
+#             # Apply z-translation of +0.14 in the EE's local frame
+#             current_rot = st.Rotation.from_quat(ee_quat)
+#             local_offset = np.array([0.0, 0.0, 0.14])  # Offset in EE frame
+#             global_offset = current_rot.apply(local_offset)  # Transform to global frame
+#             transformed_pos = ee_pos + global_offset
 
-            # Apply z-rotation of 135 degrees in LOCAL frame (around local z-axis)
-            z_rotation_local = st.Rotation.from_euler('z', 3*np.pi/4)
-            transformed_rot = current_rot * z_rotation_local
-            transformed_quat = transformed_rot.as_quat()
-            ee_pose_7d = np.concatenate([transformed_pos, transformed_quat])
+#             # Apply z-rotation of 135 degrees in LOCAL frame (around local z-axis)
+#             z_rotation_local = st.Rotation.from_euler('z', 3*np.pi/4)
+#             transformed_rot = current_rot * z_rotation_local
+#             transformed_quat = transformed_rot.as_quat()
+#             ee_pose_7d = np.concatenate([transformed_pos, transformed_quat])
             
-            tactile_coord_left, tactile_coord_right = get_tactile_marker_coordinates(
-                ee_pose_7d, gripper_pos
-            )
+#             tactile_coord_left, tactile_coord_right = get_tactile_marker_coordinates(
+#                 ee_pose_7d, gripper_pos
+#             )
             
-            # Predict contact field
-            contact_prob, contact_force = predict_contact_field_from_tactile_and_pointcloud(
-                obj_pointcloud=obj_pcd,
-                tactile_ff_left=tactile_ff_left,
-                tactile_ff_right=tactile_ff_right,
-                tactile_coord_left=tactile_coord_left,
-                tactile_coord_right=tactile_coord_right,
-                ee_pose_7d=ee_pose_7d,
-                contact_field_model=contact_field_model,
-                device=device
-            )
+#             # Predict contact field
+#             contact_prob, contact_force = predict_contact_field_from_tactile_and_pointcloud(
+#                 obj_pointcloud=obj_pcd,
+#                 tactile_ff_left=tactile_ff_left,
+#                 tactile_ff_right=tactile_ff_right,
+#                 tactile_coord_left=tactile_coord_left,
+#                 tactile_coord_right=tactile_coord_right,
+#                 ee_pose_7d=ee_pose_7d,
+#                 contact_field_model=contact_field_model,
+#                 device=device
+#             )
             
-            # Augment point cloud
-            pcd_with_contact = augment_pointcloud_with_contact_field(
-                full_pointcloud=full_pcd,
-                obj_pointcloud=obj_pcd,
-                contact_prob=contact_prob,
-                contact_force=contact_force
-            )
-        else:
-            # No object or tactile data, pad with zeros
-            zeros_contact = np.zeros((full_pcd.shape[0], 4), dtype=np.float32)
-            pcd_with_contact = np.concatenate([full_pcd, zeros_contact], axis=-1).astype(np.float32)
+#             # Augment point cloud
+#             pcd_with_contact = augment_pointcloud_with_contact_field(
+#                 full_pointcloud=full_pcd,
+#                 obj_pointcloud=obj_pcd,
+#                 contact_prob=contact_prob,
+#                 contact_force=contact_force
+#             )
+#         else:
+#             # No object or tactile data, pad with zeros
+#             zeros_contact = np.zeros((full_pcd.shape[0], 4), dtype=np.float32)
+#             pcd_with_contact = np.concatenate([full_pcd, zeros_contact], axis=-1).astype(np.float32)
         
-        augmented_pointclouds.append(pcd_with_contact)
+#         augmented_pointclouds.append(pcd_with_contact)
     
-    return augmented_pointclouds
+#     return augmented_pointclouds
 
 
 def get_real_obs_dict(
@@ -912,16 +912,22 @@ def get_real_obs_dict(
             if 'pose' in key and shape == (2,):
                 # take X,Y coordinates
                 this_data_in = this_data_in[...,[0,1]]
-            elif key == 'ee_pose' and len(shape) == 1 and shape[0] == 9:
-                # Convert ee_pose from [pos(3), euler(3), gripper(1)] to [pos(3), rot6d(6)]
-                # this_data_in shape: (T, 7) or (T, 8) with gripper
+            elif key == 'ee_pose' and len(shape) == 1 and shape[0] >= 9:
+                # Robot outputs ee_pose as [pos(3), quat(4), gripper(1)] (quaternion format)
+                # Policy expects [pos(3), rot6d(6)] (rot6d format without gripper)
+                # this_data_in shape: (T, 8) with quaternion + gripper
                 pos = this_data_in[..., :3]  # (T, 3)
-                euler = this_data_in[..., 3:6]  # (T, 3)
-                # Convert euler to rot6d
-                from gendp.model.common.rotation_transformer import RotationTransformer
-                rotation_transformer = RotationTransformer(from_rep='euler_angles', to_rep='rotation_6d', from_convention='xyz')
-                rot6d = rotation_transformer.forward(euler)  # (T, 6)
-                this_data_in = np.concatenate([pos, rot6d], axis=-1)
+                quat = this_data_in[..., 3:7]  # (T, 4) - [qx, qy, qz, qw]
+                # Convert quaternion to rot6d using scipy
+                import scipy.spatial.transform as st
+                rot_mat = st.Rotation.from_quat(quat).as_matrix()  # (T, 3, 3)
+                # Convert rotation matrix to rot6d (first two columns flattened)
+                rot6d = rot_mat[..., :2, :].reshape(*rot_mat.shape[:-2], 6)  # (T, 6)
+                if shape[0] == 10: # append gripper opening
+                    gripper = this_data_in[..., 7:8]  # (T, 1)
+                    this_data_in = np.concatenate([pos, rot6d, gripper], axis=-1)  # (T, 10)
+                else:
+                    this_data_in = np.concatenate([pos, rot6d], axis=-1)  # (T, 9)
             obs_dict_np[key] = this_data_in
         elif type == 'tactile':
             # Handle tactile force field observations
@@ -1080,28 +1086,28 @@ def get_real_obs_dict(
                             if tactile_processors is None:
                                 tactile_processors = {}
                             
-                            if 'tactile_left' not in tactile_processors:
-                                # Get settings from either obs or tactile_settings
-                                if 'tactile_left' in shape_meta['obs']:
-                                    setting_left = shape_meta['obs']['tactile_left']['setting']
-                                elif 'tactile_settings' in shape_meta and 'tactile_left' in shape_meta['tactile_settings']:
-                                    setting_left = shape_meta['tactile_settings']['tactile_left']
-                                else:
-                                    setting_left = None
-                                tactile_processors['tactile_left'] = TactileProcessor(
-                                    width=320, height=240, marker_config=setting_left, use_gpu=True
-                                )
-                            if 'tactile_right' not in tactile_processors:
-                                # Get settings from either obs or tactile_settings
-                                if 'tactile_right' in shape_meta['obs']:
-                                    setting_right = shape_meta['obs']['tactile_right']['setting']
-                                elif 'tactile_settings' in shape_meta and 'tactile_right' in shape_meta['tactile_settings']:
-                                    setting_right = shape_meta['tactile_settings']['tactile_right']
-                                else:
-                                    setting_right = None
-                                tactile_processors['tactile_right'] = TactileProcessor(
-                                    width=320, height=240, marker_config=setting_right, use_gpu=True
-                                )
+                            # if 'tactile_left' not in tactile_processors:
+                            #     # Get settings from either obs or tactile_settings
+                            #     if 'tactile_left' in shape_meta['obs']:
+                            #         setting_left = shape_meta['obs']['tactile_left']['setting']
+                            #     elif 'tactile_settings' in shape_meta and 'tactile_left' in shape_meta['tactile_settings']:
+                            #         setting_left = shape_meta['tactile_settings']['tactile_left']
+                            #     else:
+                            #         setting_left = None
+                            #     tactile_processors['tactile_left'] = TactileProcessor(
+                            #         width=320, height=240, marker_config=setting_left, use_gpu=True
+                            #     )
+                            # if 'tactile_right' not in tactile_processors:
+                            #     # Get settings from either obs or tactile_settings
+                            #     if 'tactile_right' in shape_meta['obs']:
+                            #         setting_right = shape_meta['obs']['tactile_right']['setting']
+                            #     elif 'tactile_settings' in shape_meta and 'tactile_right' in shape_meta['tactile_settings']:
+                            #         setting_right = shape_meta['tactile_settings']['tactile_right']
+                            #     else:
+                            #         setting_right = None
+                            #     tactile_processors['tactile_right'] = TactileProcessor(
+                            #         width=320, height=240, marker_config=setting_right, use_gpu=True
+                            #     )
                             
                             # Process tactile frames
                             tactile_ff_left = tactile_processors['tactile_left'].process_frame(tactile_left_frame)

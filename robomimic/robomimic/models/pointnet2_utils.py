@@ -1,7 +1,7 @@
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from pytorch3d.ops import ball_query, sample_farthest_points
+# from pytorch3d.ops import ball_query, sample_farthest_points
 from time import time
 import numpy as np
 from typing import Optional, Tuple, Union, List

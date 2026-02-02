@@ -197,14 +197,17 @@ def main(output_dir, robot_ip, init_joints, vis_camera_idx, frequency, command_l
                 n_obs_steps=2,
                 obs_float32=False,
                 init_joints=init_joints,
-                enable_multi_cam_vis=True,
+                enable_multi_cam_vis=False,
                 record_raw_video=True,
+                video_capture_fps=30,  #15, 30
                 thread_per_video=3,
                 video_crf=21,
                 shm_manager=shm_manager,
                 ctrl_mode='none'
                 ) as env:
                 
+                env.realsense.set_powerline_frequency(['60Hz', '50Hz', '50Hz'])
+
                 print('🤖 Robot ready! Type commands in terminal...')
                 robot_state['running'] = True
                 

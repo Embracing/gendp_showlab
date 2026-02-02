@@ -288,6 +288,20 @@ class MultiRealsense:
         else:
             self.set_color_option(rs.option.enable_auto_white_balance, 0.0)
             self.set_color_option(rs.option.white_balance, white_balance)
+
+    def set_powerline_frequency(self, frequency_list: list):
+        freq_map = {
+            '50Hz': 1.0,
+            '60Hz': 2.0,
+            'Disabled': 0.0
+        }
+        for i, camera in enumerate(self.cameras.values()):
+            frequency = frequency_list[i]
+            if frequency not in freq_map:
+                raise ValueError(f"Invalid powerline frequency: {frequency}")
+            value = freq_map[frequency]
+            # self.set_color_option(rs.option.power_line_frequency, value)
+            camera.set_color_option(rs.option.power_line_frequency, value)
     
     def get_intrinsics(self):
         return np.array([c.get_intrinsics() for c in self.cameras.values()])
@@ -321,6 +335,7 @@ class MultiRealsense:
     def calibrate_extrinsics(self, visualize=True, board_size=(6, 9), squareLength=0.03, markerLength=0.022):
         for camera in self.cameras.values():
             camera.calibrate_extrinsics(visualize=visualize, board_size=board_size, squareLength=squareLength, markerLength=markerLength)
+            # camera.calibrate_extrinsics_checkerboard(visualize=visualize, board_size=board_size, squareLength=squareLength)
 
 def repeat_to_list(x, n: int, cls):
     if x is None:

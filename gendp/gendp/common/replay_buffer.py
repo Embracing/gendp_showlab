@@ -9,10 +9,10 @@ from functools import cached_property
 import open3d as o3d
 from tqdm import tqdm
 import cv2
-import pytorch3d
+# import pytorch3d
 import torch
 
-from d3fields.utils.draw_utils import np2o3d
+# from d3fields.utils.draw_utils import np2o3d
 
 def check_chunks_compatible(chunks: tuple, shape: tuple):
     assert len(shape) == len(chunks)

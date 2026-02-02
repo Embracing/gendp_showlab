@@ -32,11 +32,11 @@ from gendp.common.cv2_util import get_extrinsic
 #         }
 
 boundaries = {
-            'x_lower': 0.4,
+            'x_lower': -0.3,
             'x_upper': 0.6,
             'y_lower': -0.2,
             'y_upper': 0.2,
-            'z_lower': -0.1,
+            'z_lower': -0.2,
             'z_upper': 0.4,
         }
 
@@ -60,15 +60,20 @@ def visualize_calibration_result(iterative=False, realtime=False):
             time.sleep(0.1)
 
         # Setup camera extrinsics
-        cam_front_extri = get_extrinsic([0.8425395551524414, -0.23980856223114248, 0.32430529343304803],
-                                    # [-0.7436835728382364, -0.42678910445821283, 0.2849678185522488, 0.42846137071605955])
-                                    [-0.7510188, -0.41374503, 0.27744673, 0.43336949])
-        cam_left_extri = get_extrinsic([0.3015062294276259, -0.2731493583749173, 0.12464828611110033],
-                                    # [-0.7461453297553833, 0.22962820091980163, -0.20344921784453623, 0.5908861582276331])
-                                    [-0.75190061, 0.21001771, -0.1879119, 0.59600936])
-        cam_right_extri = get_extrinsic([0.33561416964601004, 0.5235239893129717, 0.1137736727084544],
-                                    [-0.14008225307645683, 0.7060390316876065, -0.6806702770786354, 0.13628581000362547])
-        extrinsics = np.stack([cam_front_extri, cam_left_extri, cam_right_extri])
+        # cam_front_extri = get_extrinsic([0.8425395551524414, -0.23980856223114248, 0.32430529343304803],
+        #                             # [-0.7436835728382364, -0.42678910445821283, 0.2849678185522488, 0.42846137071605955])
+        #                             [-0.7510188, -0.41374503, 0.27744673, 0.43336949])
+        # cam_left_extri = get_extrinsic([0.3015062294276259, -0.2731493583749173, 0.12464828611110033],
+        #                             # [-0.7461453297553833, 0.22962820091980163, -0.20344921784453623, 0.5908861582276331])
+        #                             [-0.75190061, 0.21001771, -0.1879119, 0.59600936])
+        # cam_right_extri = get_extrinsic([0.33561416964601004, 0.5235239893129717, 0.1137736727084544],
+        #                             [-0.14008225307645683, 0.7060390316876065, -0.6806702770786354, 0.13628581000362547])
+        
+        cam_left_extri = get_extrinsic([0.12191194, -0.62315845, 0.56751863], [0.91721437, -0.08560287,  0.06124246, -0.38423861])
+        # cam_front_extri = get_extrinsic([ 1.22578669, -0.49423388, 0.45464979], [ 0.67854385,  0.39089496, -0.33678199, -0.52283578])
+        cam_front_extri = get_extrinsic([ 1.22578669, -0.49423388, 0.53464979], [ 0.67854385,  0.39089496, -0.33678199, -0.52283578])
+
+        extrinsics = np.stack([cam_left_extri, cam_front_extri])
 
         # Setup static geometries
         origin = o3d.geometry.TriangleMesh.create_coordinate_frame(size=0.1)
@@ -81,9 +86,9 @@ def visualize_calibration_result(iterative=False, realtime=False):
         ee_1_rot = st.Rotation.from_euler('xyz', [0.00, 0.00, 1.5708]).as_matrix()
         ee_1.rotate(ee_1_rot, center=(0, 0, 0))
         ee_1.translate(ee_pose[0])
-        # floor = o3d.geometry.TriangleMesh.create_box(width=2.0, height=2.0, depth=0.01)
-        # floor.translate([-1.0, -1.0, -0.01])
-        # floor.paint_uniform_color([0.8, 0.8, 0.8])
+        floor = o3d.geometry.TriangleMesh.create_box(width=2.0, height=2.0, depth=0.01)
+        floor.translate([-1.0, -1.0, -0.01])
+        floor.paint_uniform_color([0.8, 0.8, 0.8])
 
         if realtime:
             # Setup visualizer for real-time display
@@ -92,8 +97,8 @@ def visualize_calibration_result(iterative=False, realtime=False):
             
             # Add static geometries
             vis.add_geometry(origin)
-            vis.add_geometry(ee)
-            vis.add_geometry(ee_1)
+            # vis.add_geometry(ee)
+            # vis.add_geometry(ee_1)
 
             # Initialize point cloud geometry
             pcd = o3d.geometry.PointCloud()
@@ -140,12 +145,12 @@ def visualize_calibration_result(iterative=False, realtime=False):
                 for i in range(colors.shape[0]):
                     pcd = aggr_point_cloud_from_data(colors=colors[i:i+1], depths=depths[i:i+1], Ks=intrinsics[i:i+1], poses=extrinsics[i:i+1], downsample=False, boundaries=boundaries, downsample_r=0.002)
                     # o3d.visualization.draw_geometries([pcd, origin, ee, ee_1, floor])
-                    o3d.visualization.draw_geometries([pcd, origin, ee, ee_1])
+                    o3d.visualization.draw_geometries([pcd, origin, floor])
 
             pcd = aggr_point_cloud_from_data(colors=colors, depths=depths, Ks=intrinsics, poses=extrinsics, downsample=True, boundaries=boundaries, downsample_r=0.002)
             print(f"Final point cloud has {len(pcd.points)} points after downsampling.")
             # o3d.visualization.draw_geometries([pcd, origin, ee, ee_1, floor])
-            o3d.visualization.draw_geometries([pcd, origin, ee, ee_1])
+            o3d.visualization.draw_geometries([pcd, origin, floor])
 
             # print(np.asarray(pcd.points).shape)
             # np.save('obj_pcd/toilet_paper.npy', arr=np.asarray(pcd.points))

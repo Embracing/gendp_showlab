@@ -34,7 +34,7 @@ from gendp.real_world.visual_servoing_utils import (
 # Robot Configuration
 ROBOT_IP = '192.168.1.112'
 ROBOT_PORT = 4242
-CAMERA_SERIAL = None  # None = auto-detect first available camera
+CAMERA_SERIAL = 218622273043  # None = auto-detect first available camera
 
 # Initial Joint Positions (set to None to skip initialization)
 INIT_JOINTS = np.array([0.04121858, -0.4189759,  -0.04065841, -2.6204581,  -0.0326304,   2.156038,  0.86433196])
@@ -69,11 +69,12 @@ PLACE_OFFSET_X = 0.2     # Move 20cm in x direction
 PLACE_OFFSET_Y = 0.0     # No movement in y direction
 
 # Control Parameters
-KP_XY = 0.0005           # Proportional gain for x-y control
-KD_XY = 0.0002          # Derivative gain for x-y control (damping)
-MAX_VEL_XY = 0.01        # Maximum velocity in x-y plane (m/s)
-APPROACH_VEL_Z = -0.03   # Velocity for z approach (negative = down)
-ALIGNMENT_TOLERANCE = 5  # Pixel tolerance for alignment check
+KP_XY = 0.0007           # Proportional gain for x-y control
+KD_XY = 0.0001          # Derivative gain for x-y control (damping)
+MAX_VEL_XY = 0.02        # Maximum velocity in x-y plane (m/s)
+APPROACH_VEL_Z = -0.04   # Velocity for z approach (negative = down)
+PICK_ALIGNMENT_TOLERANCE = 3  # Pixel tolerance for alignment check
+PLACE_ALIGNMENT_TOLERANCE = 5  # Pixel tolerance for alignment check
 Z_TOLERANCE = 0.004       # Z position tolerance (meters)
 CONTROL_FREQUENCY = 10   # Control loop frequency (Hz)
 CENTROID_FILTER_ALPHA = 0.5  # EMA filter coefficient for centroid smoothing (0=no filter, 1=no smoothing)
@@ -155,7 +156,8 @@ class VisualServoingDemo:
                  Kd_xy: float = 0.0001,
                  max_vel_xy: float = 0.03,
                  approach_vel_z: float = -0.01,
-                 alignment_tolerance: int = 30,
+                 pick_alignment_tolerance: int = 30,
+                 place_alignment_tolerance: int = 30,
                  z_tolerance: float = 0.01,
                  centroid_filter_alpha: float = 0.3,
                  # Detection parameters
@@ -201,7 +203,8 @@ class VisualServoingDemo:
             Kd_xy: Derivative gain for x-y control (damping)
             max_vel_xy: Maximum velocity in x-y plane
             approach_vel_z: Velocity for z approach (negative = down)
-            alignment_tolerance: Pixel tolerance for alignment
+            pick_alignment_tolerance: Pixel tolerance for pick alignment
+            place_alignment_tolerance: Pixel tolerance for place alignment
             z_tolerance: Z position tolerance in meters
             centroid_filter_alpha: EMA filter coefficient (0=no filter, 1=no smoothing)
             mug_hsv_params: HSV parameters for mug detection
@@ -247,7 +250,8 @@ class VisualServoingDemo:
         self.Kd_xy = Kd_xy
         self.max_vel_xy = max_vel_xy
         self.approach_vel_z = approach_vel_z
-        self.alignment_tolerance = alignment_tolerance
+        self.pick_alignment_tolerance = pick_alignment_tolerance
+        self.place_alignment_tolerance = place_alignment_tolerance
         self.z_tolerance = z_tolerance
         self.centroid_filter_alpha = centroid_filter_alpha
         
@@ -479,7 +483,9 @@ class VisualServoingDemo:
                                target_y_pct: float = 50,
                                max_iterations: int = 300,
                                show_vis: bool = True,
-                               fixed_orientation: bool = True) -> bool:
+                               fixed_orientation: bool = True,
+                               alignment_tolerance: int = 30,
+                               ) -> bool:
         """
         Visual servo to align detected object with target position and reach target z.
         
@@ -543,7 +549,7 @@ class VisualServoingDemo:
             target_pos = (int(w * target_x_pct / 100.0), int(h * target_y_pct / 100.0))
             
             # Check if aligned
-            xy_aligned = is_aligned(centroid, target_pos, self.alignment_tolerance)
+            xy_aligned = is_aligned(centroid, target_pos, alignment_tolerance)
             z_aligned = abs(current_pose[2] - target_z) < self.z_tolerance
             
             if xy_aligned and z_aligned:
@@ -663,7 +669,8 @@ class VisualServoingDemo:
                 target_x_pct=self.mug_target_x_pct,
                 target_y_pct=self.mug_target_y_pct,
                 max_iterations=500,
-                show_vis=show_vis
+                show_vis=show_vis,
+                alignment_tolerance=self.pick_alignment_tolerance,
             )
             if not success:
                 self._log("Failed to align with mug at pre-grasp!")
@@ -715,7 +722,8 @@ class VisualServoingDemo:
                 target_x_pct=self.coaster_target_x_pct,
                 target_y_pct=self.coaster_target_y_pct,
                 max_iterations=500,
-                show_vis=show_vis
+                show_vis=show_vis,
+                alignment_tolerance=self.place_alignment_tolerance,
             )
             if not success:
                 self._log("Failed to align with coaster at pre-place!")
@@ -844,7 +852,8 @@ def main():
         Kd_xy=KD_XY,
         max_vel_xy=MAX_VEL_XY,
         approach_vel_z=APPROACH_VEL_Z,
-        alignment_tolerance=ALIGNMENT_TOLERANCE,
+        pick_alignment_tolerance=PICK_ALIGNMENT_TOLERANCE,
+        place_alignment_tolerance=PLACE_ALIGNMENT_TOLERANCE,
         z_tolerance=Z_TOLERANCE,
         centroid_filter_alpha=CENTROID_FILTER_ALPHA,
         mug_hsv_params=MUG_HSV_PARAMS,

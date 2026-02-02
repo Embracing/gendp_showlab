@@ -7,20 +7,25 @@ import cv2
 import matplotlib
 from gendp.common.data_utils import load_dict_from_hdf5
 
-epi_range = [4]
+epi_range = [3]
 
 curr_dir = os.path.dirname(os.path.abspath(__file__))
 # data_dir = f'{curr_dir}/../../data/sapien_demo/pencil_2_demo_100'
-data_dir = f'{curr_dir}/../../data/polymetis/screwdriver_short'
+data_dir = f'{curr_dir}/../../data/test'
 obs_keys = [
-            'camera_fixed_color',
-            'camera_fixed_depth',
+            'camera_front_color',
+            # 'camera_fixed_depth',
+            'camera_wrist_color',
+            # 'camera_wrist_depth',
+            'camera_left_color',
             ]
 obs_format = [
             'bgr',
-            'uint16depth',
+            'bgr',
+            'bgr',
+            # 'uint16depth',
             ]
-
+9o
 def vis_format(img, format):
     # img: (H, W, C) or (H, W) numpy array
     # format: 'bgr', 'rgb' or 'uint16depth' or 'float32depth'

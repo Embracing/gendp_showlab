@@ -1,0 +1,177 @@
+_target_: gendp.workspace.train_diffusion_unet_hybrid_workspace_with2d.TrainDiffusionUnetHybridWorkspace
+is_real: true
+data_root: /storage/cihai/Code/gendp_showlab
+output_dir: ${data_root}/data/outputs/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${task_name}_${exp_name}
+# output_dir: /users/kevinma/gendp/data/outputs/2025.03.25/13.36.38_train_diffusion_unet_hybrid_screw_driving
+checkpoint:
+  save_last_ckpt: true
+  save_last_snapshot: false
+  topk:
+    format_str: epoch={epoch:04d}-test_mean_score={test_mean_score:.3f}.ckpt
+    k: 5
+    mode: max
+    monitor_key: test_mean_score
+dataloader:
+  batch_size: 64
+  num_workers: 8
+  persistent_workers: true
+  pin_memory: true
+  shuffle: true
+dataset_obs_steps: 3
+ema:
+  _target_: gendp.model.diffusion.ema_model.EMAModel
+  inv_gamma: 1.0
+  max_value: 0.9999
+  min_value: 0.0
+  power: 0.75
+  update_after_step: 0
+exp_name: abs_ee_no_joint_horizon_24_only3rdview_showlab_joint2d3d_cup_2d3djoint_10trajs
+horizon: 24
+keypoint_visible_rate: 1.0
+logging:
+  group: null
+  id: null
+  mode: offline # online, offline
+  name: ${now:%Y.%m.%d}_${task_name}_${dataset_name}_${specific_task}
+  project: dp_${task_name}
+  resume: false
+  tags:
+  - train_diffusion_unet_hybrid
+  - ${task_name}
+  - franka
+  - realsense
+  - default
+n_action_steps: 12
+n_latency_steps: 0
+n_obs_steps: 3
+name: train_diffusion_unet_hybrid
+obs_as_global_cond: true
+optimizer:
+  _target_: torch.optim.AdamW
+  betas:
+  - 0.95
+  - 0.999
+  eps: 1.0e-08
+  lr: 0.0001
+  weight_decay: 1.0e-06
+past_action_visible: false
+shape_meta:
+  trim_tail: 0
+  action:
+    # key: joint_action
+    # shape:
+    # - 8
+    shape:
+    # - 7  # delta_pos(3) + delta_rotvec(3) + gripper_open_close(1)
+    - 10 # pos(3) + rot6d(6) + gripper_open_close(1)
+    delta: false  # action is delta ee_pose
+  obs:
+    ee_pose:
+      type: low_dim
+      shape:
+      - 10  # pos(3) + rot6d(6) + gripper_open_close(1)
+    # joint_pos:
+    #   type: low_dim
+    #   shape:
+    #   - 9
+    # joint_vel:
+    #   type: low_dim
+    #   shape:
+    #   - 9
+    camera_front_color:
+      type: rgb
+      shape:
+      - 3
+      - 240
+      - 320
+    # camera_wrist_color:
+    #   type: rgb
+    #   shape:
+    #   - 3
+    #   - 240
+    #   - 320
+
+policy:
+  _target_: gendp.policy.diffusion_unet_hybrid_image_policy_with2d.DiffusionUnetHybridImagePolicy
+  cond_predict_scale: true
+  diffusion_step_embed_dim: 128
+  down_dims:
+  - 512
+  - 1024
+  - 2048
+  eval_fixed_crop: true
+  horizon: ${horizon}
+  kernel_size: 5
+  n_action_steps: ${n_action_steps}
+  n_groups: 8
+  n_obs_steps: ${n_obs_steps}
+  noise_scheduler:
+    _target_: diffusers.schedulers.scheduling_ddpm.DDPMScheduler
+    beta_end: 0.02
+    beta_schedule: squaredcos_cap_v2
+    beta_start: 0.0001
+    clip_sample: true
+    num_train_timesteps: 100
+    prediction_type: epsilon
+    variance_type: fixed_small
+  num_inference_steps: 100
+  obs_as_global_cond: true
+  obs_encoder_group_norm: true
+  feat_proc: distill # none, linear, mlp
+  compositional: false
+  shape_meta: ${shape_meta}
+task:
+  abs_action: false
+  dataset:
+    _target_: gendp.dataset.showlab_real3d_dataset_with2d.RealDataset
+    dataset_dir: ${data_root}/data/${dataset_name}/joint/${specific_task}/10trajs
+    vis_input: false
+    horizon: ${horizon}
+    pad_after: 7
+    pad_before: 1
+    rotation_rep: rotation_6d  # for abs ee_pose only
+    seed: 42
+    n_obs_steps: ${n_obs_steps}
+    robot_name: panda
+    # Data filtering options - filter out steps with small changes in EE pose
+    filter_small_changes: false  # Set to true to enable filtering
+    pos_threshold: 0.001  # Position change threshold in meters (default: 1mm)
+    rot_threshold: 0.001   # Rotation change threshold in radians (default: ~0.57 degrees)
+    gripper_threshold: 0.001  # Gripper change threshold (default: 1mm)
+    # exclude_colors: [yellow]
+    shape_meta: ${shape_meta}
+    use_cache: true
+    val_ratio: 0.05
+  dataset_dir: ${data_root}/data/${dataset_name}/joint/${specific_task}/10trajs
+  name: ${task_name}
+  shape_meta: ${shape_meta}
+  task_name: ${task_name}
+# task_name: pick_n_place_simple
+task_name: showlab_real_joint_2d_3d
+# dataset_name: pick_n_place_simple
+dataset_name: showlab_real_joint_2d_3d
+specific_task: cup  # sweep
+training:
+  checkpoint_every: 50
+  debug: false
+  device: cuda
+  device_id: 1
+  gradient_accumulate_every: 1
+  lr_scheduler: cosine
+  lr_warmup_steps: 500
+  max_train_steps: null
+  max_val_steps: null
+  num_epochs: 1001
+  resume: False
+  rollout_every: 500
+  sample_every: 5
+  seed: 42
+  tqdm_interval_sec: 1.0
+  use_ema: true
+  val_every: 100
+val_dataloader:
+  batch_size: 64
+  num_workers: 8
+  persistent_workers: false
+  pin_memory: true
+  shuffle: false

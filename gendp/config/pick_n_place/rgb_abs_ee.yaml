@@ -1,6 +1,6 @@
 _target_: gendp.workspace.train_diffusion_unet_hybrid_workspace.TrainDiffusionUnetHybridWorkspace
 is_real: true
-data_root: /home/showlab/gendp
+data_root: /storage/cihai/Code/gendp_showlab
 output_dir: ${data_root}/data/outputs/${now:%Y.%m.%d}/${now:%H.%M.%S}_${name}_${task_name}_${exp_name}
 # output_dir: /users/kevinma/gendp/data/outputs/2025.03.25/13.36.38_train_diffusion_unet_hybrid_screw_driving
 checkpoint:
@@ -31,7 +31,7 @@ keypoint_visible_rate: 1.0
 logging:
   group: null
   id: null
-  mode: online # online, offline
+  mode: offline # online, offline
   name: ${now:%Y.%m.%d}_${task_name}_${dataset_name}
   project: dp_${task_name}
   resume: false
