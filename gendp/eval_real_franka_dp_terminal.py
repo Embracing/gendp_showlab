@@ -131,45 +131,46 @@ def generate_smooth_trajectory(start_pos, end_pos, num_steps=30):
 def rotation_matrix_to_rotation_6d(rot_mat):
     """
     Convert rotation matrix to 6D rotation representation.
-    Uses the first two columns of the rotation matrix.
-    
+    Uses the first two rows of the rotation matrix (pytorch3d convention).
+
     Args:
         rot_mat: (..., 3, 3) rotation matrices
     Returns:
         rot6d: (..., 6) 6D rotation representation
     """
-    # Take first two columns of rotation matrix
+    # Take first two rows of rotation matrix (pytorch3d convention: drop last row)
     rot6d = rot_mat[..., :2, :].reshape(*rot_mat.shape[:-2], 6)
     return rot6d
 
 def rotation_6d_to_rotation_matrix(rot6d):
     """
     Convert 6D rotation representation to rotation matrix.
-    
+    Uses pytorch3d convention: 6D = first two rows of rotation matrix.
+
     Args:
         rot6d: (..., 6) 6D rotation representation
     Returns:
         rot_mat: (..., 3, 3) rotation matrices
     """
-    # Reshape to get first two columns
+    # Reshape to get first two rows (pytorch3d convention)
     rot6d_reshaped = rot6d.reshape(*rot6d.shape[:-1], 2, 3)
-    
-    # First column (already normalized in theory, but normalize to be safe)
-    col1 = rot6d_reshaped[..., 0, :]
-    col1 = col1 / np.linalg.norm(col1, axis=-1, keepdims=True)
-    
-    # Second column
-    col2 = rot6d_reshaped[..., 1, :]
-    
+
+    # First row (normalize to be safe)
+    row1 = rot6d_reshaped[..., 0, :]
+    row1 = row1 / np.linalg.norm(row1, axis=-1, keepdims=True)
+
+    # Second row
+    row2 = rot6d_reshaped[..., 1, :]
+
     # Gram-Schmidt orthogonalization
-    col2 = col2 - np.sum(col1 * col2, axis=-1, keepdims=True) * col1
-    col2 = col2 / np.linalg.norm(col2, axis=-1, keepdims=True)
-    
-    # Third column via cross product
-    col3 = np.cross(col1, col2, axis=-1)
-    
-    # Stack columns to form rotation matrix
-    rot_mat = np.stack([col1, col2, col3], axis=-1)
+    row2 = row2 - np.sum(row1 * row2, axis=-1, keepdims=True) * row1
+    row2 = row2 / np.linalg.norm(row2, axis=-1, keepdims=True)
+
+    # Third row via cross product
+    row3 = np.cross(row1, row2, axis=-1)
+
+    # Stack rows to form rotation matrix (axis=-2 stacks as rows)
+    rot_mat = np.stack([row1, row2, row3], axis=-2)
     return rot_mat
 
 def convert_ee_pose_quat_to_rot6d(ee_pose_quat):
@@ -466,6 +467,17 @@ def main(input_dir, output, robot_ip, match_dataset, match_episode,
         policy = workspace.model
         if cfg.training.use_ema:
             policy = workspace.ema_model
+
+        print("=== Normalizer Debug ===")
+        print("Action normalizer params:")
+        action_params = policy.normalizer.params_dict['action']
+        print(f"  scale: {action_params['scale']}")
+        print(f"  offset: {action_params['offset']}")
+        if 'ee_pose' in policy.normalizer.params_dict:
+            print("EE pose normalizer params:")
+            ee_params = policy.normalizer.params_dict['ee_pose']
+            print(f"  scale: {ee_params['scale']}")
+            print(f"  offset: {ee_params['offset']}")
 
         device = torch.device('cuda')
         policy.eval().to(device)

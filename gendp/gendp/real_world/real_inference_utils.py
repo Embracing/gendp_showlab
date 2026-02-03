@@ -921,7 +921,7 @@ def get_real_obs_dict(
                 # Convert quaternion to rot6d using scipy
                 import scipy.spatial.transform as st
                 rot_mat = st.Rotation.from_quat(quat).as_matrix()  # (T, 3, 3)
-                # Convert rotation matrix to rot6d (first two columns flattened)
+                # Convert rotation matrix to rot6d (first two rows, pytorch3d convention: drop last row)
                 rot6d = rot_mat[..., :2, :].reshape(*rot_mat.shape[:-2], 6)  # (T, 6)
                 if shape[0] == 10: # append gripper opening
                     gripper = this_data_in[..., 7:8]  # (T, 1)
