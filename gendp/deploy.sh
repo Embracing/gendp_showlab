@@ -1,0 +1,2 @@
+#!/bin/bash
+python eval_real_franka_dp_terminal.py -i /home/showlab/Users/cihai/Code/gendp_showlab/data/ckpts/3d_10trajs/epoch=950.ckpt -o /home/showlab/Users/cihai/Code/gendp_showlab/data/evaluation/3d_10trajs -si 12 -f 10
